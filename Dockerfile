@@ -1,3 +1,13 @@
+# Stage 1: build the jar with Gradle
+FROM eclipse-temurin:21-jdk-alpine AS build
+WORKDIR /workspace
+COPY gradlew settings.gradle build.gradle ./
+COPY gradle gradle
+RUN chmod +x gradlew && ./gradlew --no-daemon dependencies > /dev/null 2>&1 || true
+COPY src src
+RUN ./gradlew --no-daemon bootJar -x test
+
+# Stage 2: small runtime image
 FROM eclipse-temurin:21-jre-alpine
 
 LABEL maintainer="vk"
@@ -7,7 +17,7 @@ RUN addgroup -S appgroup && adduser -S appuser -G appgroup
 
 WORKDIR /app
 
-COPY build/libs/api-gateway.jar app.jar
+COPY --from=build /workspace/build/libs/api-gateway.jar app.jar
 
 RUN chown -R appuser:appgroup /app
 
